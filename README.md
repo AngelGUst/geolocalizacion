@@ -2,10 +2,10 @@
 
 Práctica del **Tema 6.3**: módulo reutilizable de geolocalización, consentimiento previo explicado, diagnóstico de precisión y plan B manual. Todo con **JavaScript Vanilla**, sin librerías y sin `async`/`await`.
 
-- **App:** https://TU-USUARIO.github.io/geolocalizacion/
-- **Repositorio:** https://github.com/TU-USUARIO/geolocalizacion
+- **App:** https://angelgust.github.io/geolocalizacion/
+- **Repositorio:** https://github.com/AngelGUst/geolocalizacion
 
-> Sustituye `TU-USUARIO` después de publicar en GitHub Pages. La app debe abrirse por **HTTPS** (o `localhost`): la API de Geolocalización no funciona en `file://`.
+> La app debe abrirse por **HTTPS** (o `localhost`): la API de Geolocalización no funciona en `file://`.
 
 ## Qué demuestra
 
@@ -100,15 +100,15 @@ Abre `http://127.0.0.1:8765/`. Para probar desde el teléfono, publica en GitHub
 ## Publicar en GitHub Pages
 
 ```bash
-git init
+git clone https://github.com/AngelGUst/geolocalizacion.git
+cd geolocalizacion
+# ...editar archivos...
 git add .
-git commit -m "PWA GeoReporte: geolocalización con consentimiento y plan B"
-git branch -M main
-git remote add origin https://github.com/TU-USUARIO/geolocalizacion.git
-git push -u origin main
+git commit -m "Actualiza GeoReporte"
+git push origin main
 ```
 
-En GitHub: **Settings → Pages → Build and deployment → Source: Deploy from a branch → Branch: `main` / `(root)` → Save**. La URL queda como `https://TU-USUARIO.github.io/geolocalizacion/`.
+Este repositorio ya está publicado con **Settings → Pages → Deploy from a branch → `main` / `(root)`**. Cada push a `main` reconstruye la app en `https://angelgust.github.io/geolocalizacion/`.
 
 Rutas relativas (`./geo-helper.js`, `./app.js`, `start_url: "./"`) para que funcione igual en la raíz o en un subdirectorio de Pages.
 
