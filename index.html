@@ -1,0 +1,555 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>GeoReporte · Ubicación consciente y reutilizable</title>
+  <meta name="description" content="PWA de ejemplo: geolocalización con consentimiento explícito, diagnóstico de precisión (coords.accuracy) y plan B con selector manual de zona.">
+  <meta name="theme-color" content="#0b1220">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="GeoReporte">
+  <link rel="manifest" href="./manifest.json">
+  <link rel="icon" type="image/png" href="./icons/icon-192.png">
+  <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
+  <link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+  <a class="saltar" href="#contenido">Saltar al contenido</a>
+
+  <!-- Sprite de iconos (sin dependencias externas) -->
+  <svg class="sprite" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">
+    <symbol id="i-pin" viewBox="0 0 24 24">
+      <path d="M12 21s7-6.1 7-11a7 7 0 1 0-14 0c0 4.9 7 11 7 11Z"/>
+      <circle cx="12" cy="10" r="2.6"/>
+    </symbol>
+    <symbol id="i-shield" viewBox="0 0 24 24">
+      <path d="M12 3l7 3v5.5c0 4.4-3 8.1-7 9.5-4-1.4-7-5.1-7-9.5V6l7-3Z"/>
+      <path d="m9 12 2 2 4-4"/>
+    </symbol>
+    <symbol id="i-target" viewBox="0 0 24 24">
+      <circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3"/>
+      <path d="M12 2v3M12 19v3M2 12h3M19 12h3"/>
+    </symbol>
+    <symbol id="i-lock" viewBox="0 0 24 24">
+      <rect x="4" y="10" width="16" height="10" rx="2"/>
+      <path d="M8 10V7a4 4 0 0 1 8 0v3"/>
+    </symbol>
+    <symbol id="i-wifi" viewBox="0 0 24 24">
+      <path d="M3 9a15 15 0 0 1 18 0"/><path d="M6 12.5a10 10 0 0 1 12 0"/>
+      <path d="M9 16a5 5 0 0 1 6 0"/><circle cx="12" cy="19" r="1" fill="currentColor" stroke="none"/>
+    </symbol>
+    <symbol id="i-clock" viewBox="0 0 24 24">
+      <circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>
+    </symbol>
+    <symbol id="i-refresh" viewBox="0 0 24 24">
+      <path d="M20 11a8 8 0 1 0-2.3 6.3"/><path d="M20 4v7h-7"/>
+    </symbol>
+    <symbol id="i-copy" viewBox="0 0 24 24">
+      <rect x="9" y="9" width="11" height="11" rx="2"/>
+      <path d="M5 15V6a2 2 0 0 1 2-2h9"/>
+    </symbol>
+    <symbol id="i-download" viewBox="0 0 24 24">
+      <path d="M12 3v11"/><path d="m8 10 4 4 4-4"/><path d="M4 19h16"/>
+    </symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="m4 12 5 5L20 6"/></symbol>
+    <symbol id="i-alert" viewBox="0 0 24 24">
+      <path d="M12 3 2.5 20h19L12 3Z"/><path d="M12 9v5"/>
+      <circle cx="12" cy="17.5" r=".8" fill="currentColor" stroke="none"/>
+    </symbol>
+    <symbol id="i-chevron" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+    <symbol id="i-map" viewBox="0 0 24 24">
+      <path d="m3 6 6-3 6 3 6-3v15l-6 3-6-3-6 3V6Z"/><path d="M9 3v15M15 6v15"/>
+    </symbol>
+    <symbol id="i-trash" viewBox="0 0 24 24">
+      <path d="M4 7h16M10 11v6M14 11v6"/>
+      <path d="M6 7l1 13h10l1-13"/><path d="M9 7V4h6v3"/>
+    </symbol>
+    <symbol id="i-sliders" viewBox="0 0 24 24">
+      <path d="M4 7h16M4 17h16"/>
+      <circle cx="9" cy="7" r="2.5"/><circle cx="15" cy="17" r="2.5"/>
+    </symbol>
+    <symbol id="i-laptop" viewBox="0 0 24 24">
+      <rect x="4" y="5" width="16" height="11" rx="2"/><path d="M2 20h20"/>
+    </symbol>
+    <symbol id="i-phone" viewBox="0 0 24 24">
+      <rect x="7" y="2" width="10" height="20" rx="2.5"/><path d="M11 18h2"/>
+    </symbol>
+    <symbol id="i-info" viewBox="0 0 24 24">
+      <circle cx="12" cy="12" r="9"/><path d="M12 11v5"/>
+      <circle cx="12" cy="8" r=".8" fill="currentColor" stroke="none"/>
+    </symbol>
+  </svg>
+
+  <header class="hero">
+    <div class="hero__fondo" aria-hidden="true"></div>
+    <div class="hero__interior">
+      <div class="hero__superior">
+        <div class="marca">
+          <span class="marca__icono" aria-hidden="true">
+            <svg class="icono"><use href="#i-pin"></use></svg>
+          </span>
+          <div>
+            <p class="marca__eyebrow">PWA · Tema 6.3</p>
+            <h1>GeoReporte</h1>
+          </div>
+        </div>
+        <button id="btn-instalar" class="btn btn--instalar" type="button" hidden>
+          <svg class="icono" aria-hidden="true"><use href="#i-download"></use></svg>
+          Instalar app
+        </button>
+      </div>
+
+      <p class="hero__lead">
+        Adjunta coordenadas a tus reportes con <strong>consentimiento explícito</strong>,
+        diagnóstico de <strong>precisión real</strong> y un <strong>plan B manual</strong>
+        cuando el GPS no está disponible.
+      </p>
+
+      <div class="hero__chips" aria-label="Estado de la aplicación">
+        <span id="chip-contexto" class="chip" data-estado="ok">Contexto seguro</span>
+        <span id="chip-red" class="chip" data-estado="ok">En línea</span>
+        <span id="chip-permiso" class="chip" data-estado="prompt">Permiso sin decidir</span>
+      </div>
+    </div>
+  </header>
+
+  <main id="contenido" class="layout">
+    <div class="columna columna--principal">
+
+      <!-- 01 · Ubicación -->
+      <section class="tarjeta tarjeta--geo" aria-labelledby="titulo-ubicacion">
+        <div class="tarjeta__cabecera">
+          <span class="paso" aria-hidden="true">01</span>
+          <div>
+            <h2 id="titulo-ubicacion">Ubicación del reporte</h2>
+            <p>La lectura se ejecuta solo cuando tú lo decides.</p>
+          </div>
+        </div>
+
+        <div id="aviso-contexto" class="alerta alerta--advertencia" hidden>
+          <svg class="icono" aria-hidden="true"><use href="#i-alert"></use></svg>
+          <div>
+            <strong>Necesitas HTTPS para usar la geolocalización</strong>
+            <p>La API exige un contexto seguro. En GitHub Pages ya está configurado; en local usa <code>localhost</code>. Mientras tanto, el plan B manual sigue disponible.</p>
+          </div>
+        </div>
+
+        <div id="panel-geo" class="panel-geo" data-estado="idle" data-origen="gps" aria-live="polite">
+
+          <!-- Estado inicial -->
+          <div class="estado" data-para="idle">
+            <div class="ilustracion" aria-hidden="true">
+              <span class="ilustracion__anillo"></span>
+              <span class="ilustracion__anillo ilustracion__anillo--2"></span>
+              <span class="ilustracion__pin">
+                <svg class="icono"><use href="#i-pin"></use></svg>
+              </span>
+            </div>
+            <h3>Tu ubicación, bajo tu control</h3>
+            <p class="estado__texto">
+              Puedes adjuntar coordenadas al reporte o elegir una zona manual.
+              Nunca se solicita ubicación al abrir la aplicación.
+            </p>
+            <button id="btn-adjuntar" class="btn btn--primario btn--ancho" type="button">
+              <svg class="icono" aria-hidden="true"><use href="#i-pin"></use></svg>
+              Adjuntar mi ubicación
+            </button>
+            <p class="nota nota--centrada">
+              <svg class="icono icono--mini" aria-hidden="true"><use href="#i-lock"></use></svg>
+              Solo se comparte si pulsas el botón.
+            </p>
+          </div>
+
+          <!-- Pre-permiso -->
+          <div class="estado" data-para="prompt" hidden>
+            <div class="prepermiso">
+              <span class="prepermiso__icono" aria-hidden="true">
+                <svg class="icono"><use href="#i-pin"></use></svg>
+              </span>
+              <div>
+                <h3>¿Por qué pedimos tu ubicación?</h3>
+                <p>Se adjuntará al reporte técnico para ubicar la incidencia y calcular la sucursal más cercana.</p>
+              </div>
+            </div>
+
+            <ul class="beneficios">
+              <li>
+                <svg class="icono" aria-hidden="true"><use href="#i-check"></use></svg>
+                <span><strong>Contexto verificable.</strong> Las coordenadas acompañan tu reporte; en esta demo no se envían a ningún servidor.</span>
+              </li>
+              <li>
+                <svg class="icono" aria-hidden="true"><use href="#i-target"></use></svg>
+                <span><strong>Puedes rechazar.</strong> Si bloqueas el permiso, activaremos el selector de zona manual.</span>
+              </li>
+              <li>
+                <svg class="icono" aria-hidden="true"><use href="#i-lock"></use></svg>
+                <span><strong>Tú decides.</strong> El diálogo del navegador se abrirá únicamente después de este clic.</span>
+              </li>
+            </ul>
+
+            <div class="acciones acciones--columna">
+              <button id="btn-confirmar" class="btn btn--primario" type="button">
+                <svg class="icono" aria-hidden="true"><use href="#i-pin"></use></svg>
+                Compartir mi ubicación
+              </button>
+              <button id="btn-zona-prompt" class="btn btn--fantasma" type="button">
+                Prefiero elegir una zona manual
+              </button>
+            </div>
+
+            <p class="nota">
+              En iPhone, la solicitud debe nacer de este clic directo: WebKit ignora las peticiones automáticas.
+            </p>
+          </div>
+
+          <!-- Cargando -->
+          <div class="estado estado--cargando" data-para="loading" hidden>
+            <div class="radar radar--cargando" aria-hidden="true">
+              <span class="radar__barrido"></span>
+              <span class="radar__anillo"></span>
+              <span class="radar__anillo radar__anillo--2"></span>
+              <span class="radar__anillo radar__anillo--3"></span>
+              <span class="radar__centro"></span>
+            </div>
+            <h3 id="carga-titulo">Solicitando coordenadas…</h3>
+            <p id="carga-nota" class="estado__texto">
+              Acepta el permiso en el diálogo del navegador. En laptops sin GPS puede tardar unos segundos.
+            </p>
+            <p class="nota nota--centrada nota--codigo">getCurrentPosition() · lectura única</p>
+          </div>
+
+          <!-- Éxito -->
+          <div class="estado estado--exito" data-para="success" hidden>
+            <div class="resultado">
+              <div class="radar radar--resultado">
+                <canvas id="radar-canvas" role="img" aria-label="Visualización del margen de error de la ubicación"></canvas>
+                <span class="radar__pulso" aria-hidden="true"></span>
+                <span id="radar-etiqueta" class="radar__etiqueta">±0 m</span>
+              </div>
+
+              <div class="resultado__datos">
+                <span id="res-badge" class="insignia" data-nivel="alta">Precisión GPS Alta</span>
+                <p class="metrica">
+                  <strong id="res-precision-valor">±0</strong>
+                  <span id="res-precision-unidad">metros de margen (accuracy)</span>
+                </p>
+                <p id="res-calidad" class="resultado__calidad"></p>
+
+                <dl class="datos">
+                  <div><dt>Latitud</dt><dd id="res-lat">—</dd></div>
+                  <div><dt>Longitud</dt><dd id="res-lng">—</dd></div>
+                  <div><dt>Origen</dt><dd id="res-origen">—</dd></div>
+                  <div><dt>Hora de fijación</dt><dd id="res-hora">—</dd></div>
+                </dl>
+
+                <p id="res-extra" class="nota"></p>
+                <p id="res-config" class="nota nota--codigo"></p>
+                <p id="res-nota" class="nota"></p>
+
+                <div class="acciones">
+                  <button id="btn-remedir" class="btn btn--primario btn--sm" type="button">
+                    <svg class="icono" aria-hidden="true"><use href="#i-refresh"></use></svg>
+                    Volver a medir
+                  </button>
+                  <button id="btn-zona-exito" class="btn btn--fantasma btn--sm" type="button">
+                    Cambiar a zona manual
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Error genérico / TIMEOUT -->
+          <div class="estado" data-para="error" hidden>
+            <div class="alerta alerta--error" role="alert">
+              <svg class="icono" aria-hidden="true"><use href="#i-alert"></use></svg>
+              <div>
+                <strong>No pudimos obtener tu ubicación</strong>
+                <p id="error-mensaje"></p>
+              </div>
+            </div>
+            <p id="error-pista" class="estado__texto"></p>
+            <div class="acciones">
+              <button id="btn-reintentar" class="btn btn--primario btn--sm" type="button">
+                <svg class="icono" aria-hidden="true"><use href="#i-refresh"></use></svg>
+                Reintentar
+              </button>
+              <button id="btn-reintentar-rapido" class="btn btn--suave btn--sm" type="button" hidden>
+                Modo rápido (Wi-Fi / IP)
+              </button>
+              <button id="btn-zona-error" class="btn btn--fantasma btn--sm" type="button">
+                Elegir zona manual
+              </button>
+            </div>
+            <p class="nota">Plan B activo: el selector de zona está disponible debajo. El reporte nunca queda bloqueado.</p>
+          </div>
+
+          <!-- Permiso denegado -->
+          <div class="estado" data-para="denied" hidden>
+            <div class="alerta alerta--error" role="alert">
+              <svg class="icono" aria-hidden="true"><use href="#i-lock"></use></svg>
+              <div>
+                <strong>Permiso de ubicación bloqueado</strong>
+                <p>El navegador no volverá a mostrar el diálogo automáticamente. Debes reactivarlo en los ajustes del sitio.</p>
+              </div>
+            </div>
+
+            <details class="instrucciones" open>
+              <summary>
+                <svg class="icono icono--mini" aria-hidden="true"><use href="#i-info"></use></svg>
+                ¿Cómo reactivarlo?
+                <svg class="icono icono--chevron" aria-hidden="true"><use href="#i-chevron"></use></svg>
+              </summary>
+              <ul>
+                <li><strong>Chrome / Edge (escritorio):</strong> pulsa el candado de la barra de direcciones → Ubicación → Permitir → recarga.</li>
+                <li><strong>Safari (iPhone):</strong> Ajustes → Safari → Ubicación → Permitir. La PWA instalada tiene permisos separados de Safari.</li>
+                <li><strong>Android:</strong> Ajustes → Aplicaciones → Chrome → Permisos → Ubicación.</li>
+              </ul>
+            </details>
+
+            <div class="acciones">
+              <button id="btn-verificar-permiso" class="btn btn--primario btn--sm" type="button">
+                <svg class="icono" aria-hidden="true"><use href="#i-refresh"></use></svg>
+                Ya lo activé, reintentar
+              </button>
+              <button id="btn-zona-denied" class="btn btn--fantasma btn--sm" type="button">
+                Elegir zona manual
+              </button>
+            </div>
+            <p class="nota">Mientras tanto, el plan B manual ya está habilitado.</p>
+          </div>
+
+          <!-- Plan B compartido -->
+          <form id="form-manual" class="manual" hidden novalidate>
+            <div class="manual__cabecera">
+              <h3>
+                <svg class="icono" aria-hidden="true"><use href="#i-map"></use></svg>
+                Plan B · Zona manual
+              </h3>
+              <button id="btn-cerrar-manual" class="btn-icono" type="button" aria-label="Cerrar selector manual">×</button>
+            </div>
+            <p class="nota">Elige una zona de referencia. No se solicitará permiso de ubicación.</p>
+
+            <div class="manual__campos">
+              <label for="zona-manual">Zona / sucursal</label>
+              <select id="zona-manual"></select>
+
+              <label for="detalle-manual">Punto de referencia <span>(opcional)</span></label>
+              <input id="detalle-manual" type="text" maxlength="80" placeholder="Ej. frente al parque, portón azul">
+            </div>
+
+            <p id="manual-error" class="nota nota--error" hidden></p>
+            <button class="btn btn--primario btn--ancho" type="submit">
+              <svg class="icono" aria-hidden="true"><use href="#i-check"></use></svg>
+              Usar esta zona
+            </button>
+          </form>
+        </div>
+
+        <details class="opciones">
+          <summary>
+            <svg class="icono icono--mini" aria-hidden="true"><use href="#i-sliders"></use></svg>
+            Opciones de lectura (PositionOptions)
+            <svg class="icono icono--chevron" aria-hidden="true"><use href="#i-chevron"></use></svg>
+          </summary>
+          <div class="opciones__grid">
+            <label class="interruptor">
+              <input id="opt-alta" type="checkbox" checked>
+              <span class="interruptor__caja" aria-hidden="true"></span>
+              <span class="interruptor__texto">
+                <strong>enableHighAccuracy</strong>
+                <small>Solicita GPS; en laptops sin chip puede provocar TIMEOUT.</small>
+              </span>
+            </label>
+            <label class="campo">
+              <span>timeout (ms)</span>
+              <select id="opt-timeout">
+                <option value="5000">5 000</option>
+                <option value="8000" selected>8 000</option>
+                <option value="15000">15 000</option>
+              </select>
+            </label>
+            <label class="campo">
+              <span>maximumAge (ms)</span>
+              <select id="opt-maxage">
+                <option value="0" selected>0 · siempre fresca</option>
+                <option value="30000">30 000</option>
+                <option value="300000">300 000</option>
+              </select>
+            </label>
+          </div>
+          <p id="opciones-nota" class="nota">
+            Alta precisión activa: se pedirá al sistema escanear GPS y Wi-Fi. Si el equipo no tiene GPS, considera desactivarla.
+          </p>
+        </details>
+      </section>
+
+      <!-- 02 · Reporte -->
+      <section class="tarjeta" aria-labelledby="titulo-reporte">
+        <div class="tarjeta__cabecera">
+          <span class="paso" aria-hidden="true">02</span>
+          <div>
+            <h2 id="titulo-reporte">Reporte de incidencia</h2>
+            <p>Las coordenadas se adjuntan al paquete final.</p>
+          </div>
+        </div>
+
+        <form id="form-reporte" class="reporte" novalidate>
+          <label for="reporte-titulo">Título</label>
+          <input id="reporte-titulo" type="text" maxlength="80" placeholder="Ej. Luminaria intermitente en el acceso" required>
+
+          <label for="reporte-detalle">Detalle técnico</label>
+          <textarea id="reporte-detalle" rows="3" maxlength="400" placeholder="Describe lo observado…"></textarea>
+
+          <div id="reporte-feedback" class="alerta" role="status" hidden></div>
+
+          <button class="btn btn--primario btn--ancho" type="submit">
+            <svg class="icono" aria-hidden="true"><use href="#i-check"></use></svg>
+            Preparar paquete del reporte
+          </button>
+          <p class="nota nota--centrada">Demo local: no se envía a ningún servidor.</p>
+        </form>
+
+        <div id="payload-wrap" class="payload" hidden>
+          <div class="payload__cabecera">
+            <h3>Paquete listo para enviar</h3>
+            <button id="btn-copiar" class="btn btn--fantasma btn--sm" type="button">
+              <svg class="icono" aria-hidden="true"><use href="#i-copy"></use></svg>
+              Copiar JSON
+            </button>
+          </div>
+          <pre id="payload-json" tabindex="0"></pre>
+        </div>
+      </section>
+    </div>
+
+    <aside class="columna columna--lateral" aria-label="Diagnóstico y reutilización">
+
+      <!-- Diagnóstico -->
+      <section class="tarjeta" aria-labelledby="titulo-diagnostico">
+        <div class="tarjeta__cabecera tarjeta__cabecera--simple">
+          <div>
+            <h2 id="titulo-diagnostico">Diagnóstico de precisión</h2>
+            <p><code>coords.accuracy</code> es un radio de confianza, no una garantía.</p>
+          </div>
+        </div>
+
+        <div class="diagnostico">
+          <div class="diagnostico__fila">
+            <span>Última lectura</span>
+            <strong id="diag-valor">Sin lecturas</strong>
+          </div>
+          <div class="medidor" aria-hidden="true">
+            <span class="medidor__pista"></span>
+            <span id="diag-marcador" class="medidor__marcador" hidden></span>
+          </div>
+          <div class="medidor__leyenda">
+            <span>0–30 m</span><span>30–150 m</span><span>150 m–1 km</span><span>1 km+</span>
+          </div>
+
+          <ul class="niveles">
+            <li>
+              <span class="punto punto--alta" aria-hidden="true"></span>
+              <div>
+                <strong>Precisión GPS Alta</strong>
+                <small>Menos de 30 m. GPS/GNSS o Wi-Fi densamente mapeado. Adecuada para señalar un punto exacto.</small>
+              </div>
+            </li>
+            <li>
+              <span class="punto punto--media" aria-hidden="true"></span>
+              <div>
+                <strong>Ubicación Aproximada (Wi-Fi / IP)</strong>
+                <small>30–150 m. Triangulación Wi-Fi o red celular; sirve para ubicar una zona.</small>
+              </div>
+            </li>
+            <li>
+              <span class="punto punto--baja" aria-hidden="true"></span>
+              <div>
+                <strong>Ubicación Aproximada (Wi-Fi / IP)</strong>
+                <small>Más de 150 m. Probablemente IP o Wi-Fi sin mapeo; no la uses como dirección exacta.</small>
+              </div>
+            </li>
+          </ul>
+        </div>
+
+        <details class="instrucciones">
+          <summary>
+            <svg class="icono icono--mini" aria-hidden="true"><use href="#i-info"></use></svg>
+            Reglas por plataforma
+            <svg class="icono icono--chevron" aria-hidden="true"><use href="#i-chevron"></use></svg>
+          </summary>
+          <ul>
+            <li><strong>iPhone (WebKit):</strong> la solicitud debe nacer de un clic. Safari y la PWA instalada guardan permisos por separado.</li>
+            <li><strong>Android:</strong> el usuario puede elegir ubicación precisa o aproximada; el sistema combina GPS, Wi-Fi y celdas.</li>
+            <li><strong>Laptop sin GPS:</strong> usa Wi-Fi/IP (30 m–10 km). Con <code>enableHighAccuracy: true</code> puede terminar en <code>TIMEOUT</code> (código 3).</li>
+          </ul>
+        </details>
+      </section>
+
+      <!-- Reutilización -->
+      <section class="tarjeta" aria-labelledby="titulo-sucursales">
+        <div class="tarjeta__cabecera tarjeta__cabecera--simple">
+          <div>
+            <h2 id="titulo-sucursales">Reutilización del módulo</h2>
+            <p>Segundo consumidor: sucursales cercanas con lectura de baja precisión.</p>
+          </div>
+        </div>
+
+        <button id="btn-sucursales" class="btn btn--suave btn--ancho" type="button">
+          <svg class="icono" aria-hidden="true"><use href="#i-target"></use></svg>
+          Buscar sucursales cerca
+        </button>
+        <p id="sucursales-estado" class="nota" role="status" aria-live="polite">
+          Usa <code>enableHighAccuracy: false</code> y <code>maximumAge: 60000</code> para una lectura rápida.
+        </p>
+        <p id="comparativa" class="comparativa" hidden></p>
+        <ul id="lista-sucursales" class="sucursales"></ul>
+        <button id="btn-plan-b-sucursales" class="btn btn--fantasma btn--sm btn--ancho" type="button" hidden>
+          Elegir zona manual
+        </button>
+      </section>
+
+      <!-- Historial -->
+      <section class="tarjeta" aria-labelledby="titulo-historial">
+        <div class="tarjeta__cabecera tarjeta__cabecera--simple">
+          <div>
+            <h2 id="titulo-historial">Historial de lecturas</h2>
+            <p>Compara laptop y teléfono. Se guarda solo en este dispositivo.</p>
+          </div>
+          <button id="btn-limpiar-historial" class="btn-icono" type="button" aria-label="Borrar historial" title="Borrar historial">
+            <svg class="icono" aria-hidden="true"><use href="#i-trash"></use></svg>
+          </button>
+        </div>
+        <ol id="historial" class="historial"></ol>
+      </section>
+    </aside>
+  </main>
+
+  <footer class="pie">
+    <div class="pie__grid">
+      <div class="pie__bloque">
+        <svg class="icono" aria-hidden="true"><use href="#i-phone"></use></svg>
+        <h3>Regla de iOS</h3>
+        <p>WebKit bloquea o ignora solicitudes que no nacen de un clic. Safari y la PWA instalada en inicio manejan permisos por separado.</p>
+      </div>
+      <div class="pie__bloque">
+        <svg class="icono" aria-hidden="true"><use href="#i-laptop"></use></svg>
+        <h3>Laptops sin GPS</h3>
+        <p>Dependen de Wi-Fi o IP. Forzar <code>enableHighAccuracy: true</code> alarga el escaneo y aumenta la probabilidad de TIMEOUT.</p>
+      </div>
+      <div class="pie__bloque">
+        <svg class="icono" aria-hidden="true"><use href="#i-lock"></use></svg>
+        <h3>Privacidad</h3>
+        <p>La ubicación solo se solicita tras un clic. El historial vive en <code>localStorage</code>; esta demo no envía datos a ningún servidor.</p>
+      </div>
+    </div>
+    <p class="pie__firma">GeoReporte · JavaScript Vanilla · <span id="anio">2026</span> · Desplegado en GitHub Pages</p>
+  </footer>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <script src="./geo-helper.js"></script>
+  <script src="./app.js"></script>
+</body>
+</html>
